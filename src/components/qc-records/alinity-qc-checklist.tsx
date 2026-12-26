@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   associateAlinityRun,
   attestAlinityCv,
+  createAlinityChecklist,
   loadAlinityChecklist,
   reopenAlinityChecklist,
   reviewAlinityChecklist,
@@ -83,6 +84,8 @@ export function AlinityQcChecklist({
   const [year, setYear] = useState(initialYear ?? now.getFullYear());
   const [month, setMonth] = useState(initialMonth ?? now.getMonth() + 1);
   const [bundle, setBundle] = useState<AlinityChecklistBundle | null>(null);
+  const [history, setHistory] = useState<AlinityChecklistBundle['history']>([]);
+  const [missing, setMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [comment, setComment] = useState('');
@@ -108,6 +111,8 @@ export function AlinityQcChecklist({
     setLoading(true);
     const result = await loadAlinityChecklist(instrumentId, year, month);
     setBundle(result.data);
+    setHistory(result.history);
+    setMissing(result.missing);
     setComment(result.data?.checklist.comment ?? '');
     setError(result.error);
     setLoading(false);
@@ -232,11 +237,23 @@ export function AlinityQcChecklist({
       </div>
       <div>
         <h2 className="text-lg font-semibold">Form-Hema-024 · {instrumentName}</h2>
-        <p className="text-sm text-muted-foreground">{checklistMonthLabel(year, month)} · {bundle?.checklist.status ?? 'loading'} · ✓ Accept · ✕ Reject · blank means not recorded</p>
+        <p className="text-sm text-muted-foreground">{checklistMonthLabel(year, month)} · {missing ? 'not created' : bundle?.checklist.status ?? 'loading'} · ✓ Accept · ✕ Reject · blank means not recorded</p>
         <p className="text-sm text-muted-foreground">{ALINITY_RUN_AGGREGATION}</p>
       </div>
       {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {missing && !loading ? (
+        <div className="rounded-md border p-4 space-y-3">
+          <p className="text-sm">No monthly checklist exists for this instrument and month. Opening this page does not create one.</p>
+          {can('qc.manage') ? (
+            <Button disabled={busy} onClick={() => void runAction(() => createAlinityChecklist(instrumentId, year, month), 'Monthly checklist created')}>
+              Create Monthly Checklist
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">A user with QC manage permission must create the monthly checklist.</p>
+          )}
+        </div>
+      ) : null}
       {locked ? <p className="text-sm">This checklist is finalized. Later QC edits stay off this report until a supervisor records an amendment.</p> : null}
       {built && (
         <div className="overflow-x-auto border rounded-md">
@@ -293,6 +310,7 @@ export function AlinityQcChecklist({
           {built.legend.map((entry) => <li key={entry.key}>{entry.code} = {entry.fullName} · Staff ID {entry.staffId}</li>)}
         </ul>
       )}
+      {bundle ? (
       <div className="grid gap-2 max-w-3xl">
         <Label htmlFor="hema024-comment">Comment if needed</Label>
         <Textarea id="hema024-comment" value={comment} onChange={(event) => setComment(event.target.value)} disabled={locked} />
@@ -304,7 +322,8 @@ export function AlinityQcChecklist({
         <p className="text-sm">Reviewed by: {bundle?.checklist.reviewedByName ? `${bundle.checklist.reviewedByName} · Staff ID ${bundle.checklist.reviewedByStaffId ?? 'not recorded'} · ${bundle.checklist.reviewedAt ?? ''}` : 'Not recorded'}</p>
         <p className="text-sm">Supervisor: {bundle?.checklist.supervisorName ? `${bundle.checklist.supervisorName} · Staff ID ${bundle.checklist.supervisorStaffId ?? 'not recorded'} · ${bundle.checklist.supervisorAt ?? ''}` : 'Not recorded'}</p>
       </div>
-      {!locked && (
+      ) : null}
+      {!locked && bundle && (
         <div className="flex flex-wrap items-end gap-2">
           <div>
             <Label>Day</Label>
@@ -354,7 +373,7 @@ export function AlinityQcChecklist({
       <div id="history">
         <h3 className="font-medium">Checklist history</h3>
         <ul className="text-sm">
-          {bundle?.history.map((item) => (
+          {history.map((item) => (
             <li key={item.id}>
               <button type="button" className="underline" onClick={() => { setYear(item.year); setMonth(item.month); }}>
                 {checklistMonthLabel(item.year, item.month)} · {item.status}

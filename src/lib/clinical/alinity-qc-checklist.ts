@@ -126,26 +126,44 @@ export async function loadAlinityChecklist(
   instrumentId: string,
   year: number,
   month: number,
-): Promise<{ data: AlinityChecklistBundle | null; error: string | null }> {
+): Promise<{
+  data: AlinityChecklistBundle | null;
+  missing: boolean;
+  history: AlinityChecklistBundle['history'];
+  error: string | null;
+}> {
   const supabase = createClient();
-  const ensured = await supabase.rpc('ensure_alinity_qc_checklist', {
-    p_instrument_id: instrumentId,
-    p_year: year,
-    p_month: month,
-  });
-  if (ensured.error || !ensured.data) {
-    return { data: null, error: ensured.error?.message ?? 'Checklist could not be opened' };
+  const [existing, historyResult] = await Promise.all([
+    supabase
+      .from('alinity_qc_checklists')
+      .select('*')
+      .eq('instrument_id', instrumentId)
+      .eq('checklist_year', year)
+      .eq('checklist_month', month)
+      .maybeSingle(),
+    supabase.from('alinity_qc_checklists').select('id, checklist_year, checklist_month, status').eq('instrument_id', instrumentId).order('checklist_year', { ascending: false }).order('checklist_month', { ascending: false }),
+  ]);
+  const history = ((historyResult.data ?? []) as Array<{ id: string; checklist_year: number; checklist_month: number; status: AlinityChecklistRecord['status'] }>).map((row) => ({
+    id: row.id,
+    year: row.checklist_year,
+    month: row.checklist_month,
+    status: row.status,
+  }));
+  if (existing.error) {
+    return { data: null, missing: false, history, error: existing.error.message };
   }
-  const checklistId = ensured.data as string;
-  const [checklistResult, linkResult, attestationResult, historyResult, qcResult] = await Promise.all([
+  if (!existing.data) {
+    return { data: null, missing: true, history, error: historyResult.error?.message ?? null };
+  }
+  const checklistId = (existing.data as ChecklistRow).id;
+  const [checklistResult, linkResult, attestationResult, qcResult] = await Promise.all([
     supabase.from('alinity_qc_checklists').select('*').eq('id', checklistId).single(),
     supabase.from('alinity_qc_run_links').select('day_of_month, run_slot, qc_batch_id').eq('checklist_id', checklistId),
     supabase.from('alinity_qc_cv_attestations').select('day_of_month, attested_by, attested_by_name, attested_by_staff_id, attested_at').eq('checklist_id', checklistId),
-    supabase.from('alinity_qc_checklists').select('id, checklist_year, checklist_month, status').eq('instrument_id', instrumentId).order('checklist_year', { ascending: false }).order('checklist_month', { ascending: false }),
     fetchQCRecords(),
   ]);
   if (checklistResult.error || !checklistResult.data) {
-    return { data: null, error: checklistResult.error?.message ?? 'Checklist could not be opened' };
+    return { data: null, missing: false, history, error: checklistResult.error?.message ?? 'Checklist could not be opened' };
   }
   const checklist = mapChecklist(checklistResult.data as ChecklistRow);
   const liveLinks: ChecklistRunLink[] = ((linkResult.data ?? []) as Array<{ day_of_month: number; run_slot: RoutineRunSlot; qc_batch_id: string }>).map((link) => ({
@@ -174,15 +192,26 @@ export async function loadAlinityChecklist(
       links: finalized ? checklist.frozenEvidence?.links ?? [] : liveLinks,
       attestations: finalized ? checklist.frozenEvidence?.attestations ?? [] : liveAttestations,
       records: finalized ? frozenRecordsToQc(checklist.frozenEvidence?.records ?? []) : liveRecords,
-      history: ((historyResult.data ?? []) as Array<{ id: string; checklist_year: number; checklist_month: number; status: AlinityChecklistRecord['status'] }>).map((row) => ({
-        id: row.id,
-        year: row.checklist_year,
-        month: row.checklist_month,
-        status: row.status,
-      })),
+      history,
     },
+    missing: false,
+    history,
     error: linkResult.error?.message ?? attestationResult.error?.message ?? qcResult.error ?? null,
   };
+}
+
+export async function createAlinityChecklist(
+  instrumentId: string,
+  year: number,
+  month: number,
+): Promise<string | null> {
+  const supabase = createClient();
+  const created = await supabase.rpc('ensure_alinity_qc_checklist', {
+    p_instrument_id: instrumentId,
+    p_year: year,
+    p_month: month,
+  });
+  return created.error?.message ?? null;
 }
 
 export async function placeRecordedAlinityRun(input: {
