@@ -33,6 +33,8 @@ import { SYNTHETIC_SAMPLE_ID_PREFIX } from '@/lib/security/sample-id-crypto';
 import { formatDate } from '@/lib/utils';
 import type { Profile } from '@/types';
 import type { ReagentLotComparison } from '@/types/inventory-module';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 interface FormHema022StudyPanelProps {
   study: ReagentLotComparison;
@@ -139,6 +141,7 @@ export function FormHema022StudyPanel({
   };
 
   const exportPdf = async () => {
+    if (isPortalExportDenied()) return;
     setExporting(true);
     try {
       const blob = await createFormHema022Pdf(study);
@@ -288,10 +291,12 @@ export function FormHema022StudyPanel({
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <PortalExportGate>
         <Button variant="outline" disabled={exporting} onClick={() => void exportPdf()}>
           {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 me-2" />}
           Export PDF
         </Button>
+        </PortalExportGate>
         {editable && <Button disabled={saving} onClick={() => void persist()}>Save Draft</Button>}
         {showSubmit && (
           <Button variant="outline" disabled={saving} onClick={async () => {

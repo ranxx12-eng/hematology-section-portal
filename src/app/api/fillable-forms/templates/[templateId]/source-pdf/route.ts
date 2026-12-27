@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { denyRestrictedViewerDownload } from '@/lib/permissions/restricted-viewer-server';
 import { FILLABLE_FORMS_BUCKET, HEMA_001_BUNDLED_PDF, HEMA_001_TEMPLATE_ID } from '@/lib/fillable-pdf/schema';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export async function GET(
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const denied = await denyRestrictedViewerDownload(supabase);
+  if (denied) return denied;
 
   let storagePath = templateId === HEMA_001_TEMPLATE_ID ? HEMA_001_BUNDLED_PDF : null;
 

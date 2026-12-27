@@ -11,12 +11,14 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useAuth } from '@/components/providers/auth-provider';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
 import {
   createDocumentSignedUrl,
   fetchDocumentLibrary,
 } from '@/lib/clinical/documents';
 import type { DocumentLibraryItem } from '@/lib/documents/schema';
 import { formatDate } from '@/lib/utils';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 const CATEGORY_FILTERS = [
   { key: 'all', label: 'All' },
@@ -68,6 +70,7 @@ export default function DocumentLibraryPage() {
   if (!allowed) return null;
 
   const handleDownload = async (doc: DocumentLibraryItem) => {
+    if (!canUsePortalExport(can)) return;
     const currentVersion = doc.versions.find((v) => v.version === doc.currentVersion) ?? doc.versions[0];
     if (!currentVersion?.filePath) {
       toast.error('No file attached to this document version');
@@ -133,10 +136,12 @@ export default function DocumentLibraryPage() {
                           <h2 className="text-xl font-bold">{selected.title}</h2>
                           <p className="text-muted-foreground">{selected.documentNumber}</p>
                         </div>
+                        <PortalExportGate>
                         <Button size="sm" onClick={() => handleDownload(selected)} disabled={downloading}>
                           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 me-1" />}
                           Download
                         </Button>
+                        </PortalExportGate>
                       </div>
 
                       <div className="grid sm:grid-cols-2 gap-4 text-sm">

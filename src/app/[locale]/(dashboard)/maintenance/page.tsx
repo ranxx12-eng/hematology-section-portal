@@ -61,6 +61,8 @@ import { canSoftDeleteModule } from '@/lib/records/restore';
 import { softDeleteOperationalRecord } from '@/lib/records/soft-delete';
 import '@/styles/qc-print.css';
 import type { Instrument, MaintenanceRecord } from '@/types';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 export default function MaintenancePage() {
   const tc = useTranslations('common');
@@ -135,6 +137,7 @@ export default function MaintenancePage() {
   const canExport008A = maintenancePrintGroups.length > 0;
 
   const openReportExportDialog = (action: ReportExportAction) => {
+    if (isPortalExportDenied()) return;
     setExportAction(action);
     setDateRangeDialogOpen(true);
   };
@@ -305,14 +308,14 @@ export default function MaintenancePage() {
       >
         <div className="flex flex-wrap gap-2">
           {canExport008A && (
-            <>
+            <PortalExportGate>
               <Button variant="outline" onClick={() => openReportExportDialog('pdf')} disabled={loading || !!error || records.length === 0}>
                 <Download className="h-4 w-4 me-2" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
               </Button>
               <Button variant="outline" onClick={() => openReportExportDialog('print')} disabled={loading || !!error || records.length === 0}>
                 <Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}
               </Button>
-            </>
+            </PortalExportGate>
           )}
           {canViewDeleted && <ViewDeletedRecordsLink module="maintenance_records" locale={locale} />}
           {canAdd && (

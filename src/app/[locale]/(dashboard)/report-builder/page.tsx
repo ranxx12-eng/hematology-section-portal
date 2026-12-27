@@ -25,6 +25,8 @@ import { downloadCSV } from '@/lib/utils';
 import { BRAND_COLORS } from '@/lib/brand/colors';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import type { ReportTemplate } from '@/types/modules';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 export default function ReportBuilderPage() {
   const tc = useTranslations('common');
@@ -122,13 +124,13 @@ export default function ReportBuilderPage() {
   };
 
   const exportExcel = () => {
-    if (!template) return;
+    if (isPortalExportDenied() || !template) return;
     downloadCSV(`${template.name.replace(/\s+/g, '-').toLowerCase()}.csv`, template.columns, reportData.map((r) => template.columns.map((c) => String(r[c] ?? ''))));
     toast.success('Exported to Excel (CSV)');
   };
 
   const exportPDF = () => {
-    if (!template) return;
+    if (isPortalExportDenied() || !template) return;
     const content = `Report: ${template.name}\nGenerated: ${new Date().toLocaleString()}\n\n${JSON.stringify(reportData.slice(0, 20), null, 2)}`;
     const blob = new Blob([content], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
@@ -216,10 +218,12 @@ export default function ReportBuilderPage() {
 
         {template && (
           <div className="lg:col-span-3 space-y-4">
+            <PortalExportGate>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={exportExcel}><Download className="h-4 w-4 me-1" />Export Excel</Button>
               <Button size="sm" onClick={exportPDF}><Download className="h-4 w-4 me-1" />Export PDF</Button>
             </div>
+            </PortalExportGate>
 
             <Card>
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><BarChart3 className="h-4 w-4" />{template.name}</CardTitle></CardHeader>

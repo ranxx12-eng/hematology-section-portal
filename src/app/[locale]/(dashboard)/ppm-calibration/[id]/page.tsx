@@ -28,6 +28,8 @@ import { createPpmCalibrationReportPdf } from '@/lib/print/ppm-calibration-repor
 import { formatDate } from '@/lib/utils';
 import type { EquipmentMaintenanceRecord } from '@/types/ppm-calibration';
 import type { Instrument } from '@/types';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 export default function PpmCalibrationDetailPage() {
   const params = useParams<{ id: string }>();
@@ -116,7 +118,7 @@ export default function PpmCalibrationDetailPage() {
   ];
 
   const exportHistoryPdf = async () => {
-    if (!summary) return;
+    if (isPortalExportDenied() || !summary) return;
     const doc = await createPpmCalibrationReportPdf({
       mode: 'history',
       summaries: [summary],
@@ -142,7 +144,9 @@ export default function PpmCalibrationDetailPage() {
       {!loading && instrument && summary && (
         <div className="space-y-4">
           <Button variant="outline" asChild><Link href={`/${locale}/ppm-calibration`}>← Back to PPM & Calibration</Link></Button>
+          <PortalExportGate>
           <Button variant="outline" onClick={() => void exportHistoryPdf()}><Download className="h-4 w-4 me-2" />Maintenance History PDF</Button>
+          </PortalExportGate>
           <Card>
             <CardHeader>
               <CardTitle>{instrument.name}</CardTitle>

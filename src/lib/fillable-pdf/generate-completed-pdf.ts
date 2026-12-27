@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import { normalizedToPdfPoints } from '@/lib/fillable-pdf/coordinates';
 import { formatFieldDisplayValue } from '@/lib/fillable-pdf/field-values';
 import type { FillablePdfField, FillablePdfTemplate } from '@/types/modules';
@@ -93,6 +94,7 @@ export async function downloadCompletedPdf(
   filename: string,
   bytes: Uint8Array,
 ): Promise<void> {
+  if (isPortalExportDenied()) return;
   const blob = new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
     type: 'application/pdf',
   });

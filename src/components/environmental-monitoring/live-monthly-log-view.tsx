@@ -24,6 +24,8 @@ import {
 import { createEnvironmentalMonthlyReportPdf } from '@/lib/print/env-monitoring-report';
 import { CONTROLLED_FORM_EXPORT_PDF_LABEL, CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import '@/styles/qc-print.css';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 const REFRESH_INTERVAL_MS = 45_000;
 
@@ -100,7 +102,7 @@ export function LiveMonthlyLogView({ assetCode }: LiveMonthlyLogViewProps) {
   };
 
   const exportPdf = async () => {
-    if (!model) return;
+    if (isPortalExportDenied() || !model) return;
     const doc = await createEnvironmentalMonthlyReportPdf({
       asset: model.asset,
       windows: model.windows,
@@ -149,12 +151,14 @@ export function LiveMonthlyLogView({ assetCode }: LiveMonthlyLogViewProps) {
           <Button variant="outline" size="sm" onClick={() => void loadData(false)} disabled={refreshing}>
             <RefreshCw className={`h-4 w-4 me-1 ${refreshing ? 'animate-spin' : ''}`} />Refresh
           </Button>
+          <PortalExportGate>
           <Button variant="outline" size="sm" onClick={() => { setPrintMode(true); window.print(); setPrintMode(false); }}>
             <Printer className="h-4 w-4 me-1" />{CONTROLLED_FORM_PRINT_LABEL}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void exportPdf()}>
             <Download className="h-4 w-4 me-1" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
           </Button>
+          </PortalExportGate>
         </div>
       </div>
 

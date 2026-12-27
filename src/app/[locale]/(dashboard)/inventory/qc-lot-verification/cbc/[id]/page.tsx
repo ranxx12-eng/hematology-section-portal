@@ -36,6 +36,7 @@ import {
 import { CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import { createQcForm020Pdf } from '@/lib/print/qc-form-020-pdf';
 import type { QcLotVerificationStudy, QcVerificationFinalDecision } from '@/types/qc-lot-verification';
+import { canUsePortalExport, isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 export default function CbcQcVerificationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -93,7 +94,7 @@ export default function CbcQcVerificationDetailPage() {
   };
 
   const exportPdf = async () => {
-    if (!study) return;
+    if (isPortalExportDenied() || !study) return;
     const blob = await createQcForm020Pdf(study);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -215,7 +216,7 @@ export default function CbcQcVerificationDetailPage() {
 
       <StickyActionBar
         actions={[
-          { id: 'print', label: CONTROLLED_FORM_PRINT_LABEL, variant: 'outline', onClick: () => void exportPdf() },
+          { id: 'print', label: CONTROLLED_FORM_PRINT_LABEL, variant: 'outline', hidden: !canUsePortalExport(can), onClick: () => void exportPdf() },
           { id: 'save', label: 'Save Draft', variant: 'secondary', hidden: !paramsEditable, onClick: () => void persistParameters() },
           {
             id: 'submit',

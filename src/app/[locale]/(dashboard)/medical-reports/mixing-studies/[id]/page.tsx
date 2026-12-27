@@ -25,6 +25,8 @@ import type { MixingStudyDraftInput } from '@/lib/medical-reports/form-hema-023/
 import { canViewMedicalReports } from '@/lib/medical-reports/permissions';
 import { downloadFormHema023Pdf, printFormHema023Pdf, toFormHema023PdfModel } from '@/lib/print/form-hema-023-pdf';
 import type { MixingStudy } from '@/types/mixing-study';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 export default function MixingStudyDetailPage() {
   const params = useParams<{ id: string }>();
@@ -85,7 +87,7 @@ export default function MixingStudyDetailPage() {
   };
 
   const exportPdf = async (mode: 'download' | 'print') => {
-    if (!study) return;
+    if (isPortalExportDenied() || !study) return;
     const error = await recordMixingStudyPdfExport(study.id);
     if (error) {
       toast.error(error);
@@ -140,13 +142,13 @@ export default function MixingStudyDetailPage() {
               <Link href={`/${locale}/medical-reports/mixing-studies`}>Back to History</Link>
             </Button>
             {study.canPrint && (
-              <>
+              <PortalExportGate>
                 <Button variant="outline" onClick={() => void exportPdf('download')}>Export PDF</Button>
                 <Button variant="outline" onClick={() => void exportPdf('print')}>
                   <Printer className="me-2 h-4 w-4" />
                   Print
                 </Button>
-              </>
+              </PortalExportGate>
             )}
           </div>
 

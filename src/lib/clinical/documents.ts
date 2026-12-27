@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   documentBucketForCategory,
   type DocumentFormData,
@@ -176,6 +177,7 @@ export async function createDocumentSignedUrl(
   try {
     const supabase = createClient();
     const bucket = documentBucketForCategory(category);
+    if (isPortalExportDenied()) return { url: null, error: 'Download is not available for this account' };
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(filePath, expiresIn);
     if (error) return { url: null, error: error.message };
     return { url: data.signedUrl, error: null };

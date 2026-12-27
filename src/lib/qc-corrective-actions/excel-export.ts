@@ -1,3 +1,4 @@
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   QC_CORRECTIVE_ACTION_LEGEND,
   QC_CORRECTIVE_ACTION_STATUS_LABELS,
@@ -113,6 +114,7 @@ export function downloadQcCorrectiveExcel(
   auditEvents: QcCorrectiveAuditEvent[],
   filename: string,
 ): void {
+  if (isPortalExportDenied()) return;
   const periodLabel = `${monthName(summary.month)} ${summary.year}`;
   const xml = buildQcCorrectiveExcelXml(items, summary, auditEvents, periodLabel);
   const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });

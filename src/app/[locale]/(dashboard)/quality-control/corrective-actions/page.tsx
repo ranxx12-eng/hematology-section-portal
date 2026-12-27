@@ -56,6 +56,8 @@ import {
 } from '@/lib/print/controlled-form';
 import { formatDateTime } from '@/lib/utils';
 import type { QcCorrectiveMonthlyReview, QcCorrectiveWorklistItem } from '@/types/qc-corrective-action';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 function currentMonthYear() {
   const now = new Date();
@@ -154,7 +156,7 @@ export default function QcCorrectiveActionsPage() {
   }
 
   async function handlePrint() {
-    if (!user) return;
+    if (isPortalExportDenied() || !user) return;
     if (!printInstrumentId || printItems.length === 0) {
       toast.error('No Alinity HQ corrective actions for the selected analyzer and month.');
       return;
@@ -178,7 +180,7 @@ export default function QcCorrectiveActionsPage() {
   }
 
   async function handleExportExcel() {
-    if (!user) return;
+    if (isPortalExportDenied() || !user) return;
     const audit = await fetchQcCorrectiveAuditEvents({ year, month });
     downloadQcCorrectiveExcel(
       items,
@@ -427,10 +429,10 @@ export default function QcCorrectiveActionsPage() {
                 </SelectContent>
               </Select>
               {canExportQcCorrectiveForm(can) && (
-                <>
+                <PortalExportGate>
                   <Button variant="outline" size="sm" onClick={() => void handlePrint()}><Printer className="h-4 w-4 mr-1" /> {CONTROLLED_FORM_PRINT_LABEL}</Button>
                   <Button variant="outline" size="sm" onClick={() => void handleExportExcel()}><Download className="h-4 w-4 mr-1" /> {CONTROLLED_FORM_EXPORT_EXCEL_LABEL}</Button>
-                </>
+                </PortalExportGate>
               )}
             </div>
           </CardHeader>

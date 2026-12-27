@@ -22,6 +22,8 @@ import type { EnvironmentalReading } from '@/types/environmental-monitoring';
 import '@/styles/qc-print.css';
 import { ReadingCorrectionDialog } from '@/components/environmental-monitoring/reading-correction-dialog';
 import { ReadingAdminEditDialog } from '@/components/environmental-monitoring/reading-admin-edit-dialog';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const currentYear = new Date().getFullYear();
@@ -158,6 +160,7 @@ function MonthlyLogsContent() {
   ];
 
   const exportPdf = async () => {
+    if (isPortalExportDenied()) return;
     if (!selectedAsset) {
       toast.error('Select a single asset to generate the controlled monthly form PDF');
       return;
@@ -218,12 +221,14 @@ function MonthlyLogsContent() {
             <SelectItem value="out_of_range">Out of Range</SelectItem>
           </SelectContent>
         </Select>
+        <PortalExportGate>
         <Button variant="outline" onClick={() => { setPrintMode(true); window.print(); setPrintMode(false); }}>
           <Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}
         </Button>
         <Button variant="outline" onClick={() => void exportPdf()}>
           <Download className="h-4 w-4 me-2" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
         </Button>
+        </PortalExportGate>
       </div>
 
       {loading && <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}

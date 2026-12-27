@@ -17,6 +17,7 @@ import {
 import { CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useRouteReplace } from '@/hooks/use-route-replace';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 interface MedicalReportSectionPageProps {
   section: MedicalReportSectionDefinition;
@@ -73,6 +74,7 @@ export function MedicalReportSectionPage({ section }: MedicalReportSectionPagePr
             <History className="me-2 h-4 w-4" aria-hidden="true" />
             {section.historyActionLabel}
           </Button>
+          <PortalExportGate>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -83,6 +85,7 @@ export function MedicalReportSectionPage({ section }: MedicalReportSectionPagePr
             <Printer className="me-2 h-4 w-4" aria-hidden="true" />
             {CONTROLLED_FORM_PRINT_LABEL}
           </Button>
+          </PortalExportGate>
           <Button variant="ghost" asChild className="w-full sm:w-auto sm:ms-auto">
             <Link href={`/${locale}/medical-reports`}>Back to Medical Reports</Link>
           </Button>

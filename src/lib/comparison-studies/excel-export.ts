@@ -1,3 +1,4 @@
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   COMPARISON_OVERALL_RESULT_LABELS,
   COMPARISON_RESULT_STATUS_LABELS,
@@ -132,6 +133,7 @@ ${worksheets.join('\n')}
 }
 
 export function downloadComparisonExcel(study: ComparisonStudy, auditEvents: ComparisonAuditEvent[]): void {
+  if (isPortalExportDenied()) return;
   const xml = buildComparisonExcelXml(study, auditEvents);
   const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
   const url = URL.createObjectURL(blob);

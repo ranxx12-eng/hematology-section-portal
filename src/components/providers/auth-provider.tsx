@@ -6,6 +6,7 @@ import type { Role } from '@/lib/permissions/roles';
 import { type Permission } from '@/lib/permissions/roles';
 import { hasEffectivePermission, normalizePermissionCodes } from '@/lib/auth/effective-permissions';
 import { hasSupabaseConfig, isAuthDebugMode } from '@/lib/security/env';
+import { setPortalExportDenied } from '@/lib/permissions/portal-export';
 import { createClient } from '@/lib/supabase/client';
 import { mapSupabaseProfile, isProfileActive, PROFILE_WITH_ROLE_SELECT } from '@/lib/auth/profile';
 
@@ -136,6 +137,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return false;
     return hasEffectivePermission(user.permissions, user.role, permission);
   }, [user]);
+
+  useEffect(() => {
+    setPortalExportDenied(Boolean(user && can('portal.restricted_viewer')));
+    return () => setPortalExportDenied(false);
+  }, [user, can]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, logout, can, role: user?.role ?? null }}>

@@ -39,8 +39,8 @@ export function createDefaultNavigation(): NavGroupConfig[] {
     {
       id: 'grp-quality', labelKey: 'moduleQuality', icon: 'AlertTriangle', sortOrder: 3, visible: true,
       items: [
-        item('nav-critical', '/critical-values', 'criticalValues', 'AlertTriangle', 0, 'critical_values.view'),
-        item('nav-rejections', '/sample-rejections', 'sampleRejections', 'XCircle', 1, 'sample_rejections.view'),
+        item('nav-critical', '/critical-values', 'criticalValues', 'AlertTriangle', 0, undefined, true, ['critical_values.view', 'critical_values.statistics']),
+        item('nav-rejections', '/sample-rejections', 'sampleRejections', 'XCircle', 1, undefined, true, ['sample_rejections.view', 'sample_rejections.statistics']),
         item('nav-corrected', '/corrected-results', 'correctedResults', 'FileCheck', 2, 'corrected_results.view'),
         item('nav-qc', '/quality-control', 'qualityControl', 'FlaskConical', 3, 'qc.view'),
         item('nav-qc-corrective', '/quality-control/corrective-actions', 'qcCorrectiveActions', 'ClipboardCheck', 4, 'qc_corrective.view'),

@@ -9,6 +9,8 @@ import { formatDate } from '@/lib/utils';
 import { buildAssetQrPath } from '@/lib/environmental-monitoring/compliance';
 import { buildAssetLiveMonthlyLogPath } from '@/lib/environmental-monitoring/live-view';
 import type { EnvironmentalAsset } from '@/types/environmental-monitoring';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 interface AssetQrCardProps {
   asset: EnvironmentalAsset;
@@ -29,6 +31,7 @@ function QrSection({ title, subtitle, printTitle, printLines, url, filePrefix }:
   const generatedDate = formatDate(new Date(), 'en');
 
   const downloadQr = () => {
+    if (isPortalExportDenied()) return;
     const svg = printRef.current?.querySelector('svg');
     if (!svg) return;
     const serializer = new XMLSerializer();
@@ -43,6 +46,7 @@ function QrSection({ title, subtitle, printTitle, printLines, url, filePrefix }:
   };
 
   const printLabel = () => {
+    if (isPortalExportDenied()) return;
     const content = printRef.current;
     if (!content) return;
     const printWindow = window.open('', '_blank');
@@ -84,8 +88,10 @@ function QrSection({ title, subtitle, printTitle, printLines, url, filePrefix }:
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
+        <PortalExportGate>
         <Button variant="outline" size="sm" onClick={downloadQr}><Download className="h-4 w-4 me-1" />Show QR</Button>
         <Button variant="outline" size="sm" onClick={printLabel}><Printer className="h-4 w-4 me-1" />Print QR</Button>
+        </PortalExportGate>
         <Button variant="outline" size="sm" asChild>
           <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 me-1" />Open</a>
         </Button>

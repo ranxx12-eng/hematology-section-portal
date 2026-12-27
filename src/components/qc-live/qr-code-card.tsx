@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getLiveViewUrl } from '@/lib/qc-records/live-slugs';
 import { formatDate } from '@/lib/utils';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 interface QRCodeCardProps {
   instrumentName: string;
@@ -20,6 +22,7 @@ export function QRCodeCard({ instrumentName, slug, locale }: QRCodeCardProps) {
   const generatedDate = formatDate(new Date(), locale);
 
   const downloadQr = () => {
+    if (isPortalExportDenied()) return;
     const svg = printRef.current?.querySelector('svg');
     if (!svg) return;
 
@@ -35,6 +38,7 @@ export function QRCodeCard({ instrumentName, slug, locale }: QRCodeCardProps) {
   };
 
   const printLabel = () => {
+    if (isPortalExportDenied()) return;
     const content = printRef.current;
     if (!content) return;
 
@@ -100,6 +104,7 @@ export function QRCodeCard({ instrumentName, slug, locale }: QRCodeCardProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <PortalExportGate>
           <Button variant="outline" size="sm" onClick={downloadQr}>
             <Download className="h-4 w-4 me-1" />
             Download QR
@@ -108,6 +113,7 @@ export function QRCodeCard({ instrumentName, slug, locale }: QRCodeCardProps) {
             <Printer className="h-4 w-4 me-1" />
             Print Label
           </Button>
+          </PortalExportGate>
           <Button variant="outline" size="sm" asChild>
             <a href={liveUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-4 w-4 me-1" />

@@ -39,6 +39,8 @@ import type { Permission } from '@/lib/permissions/roles';
 import type { Profile } from '@/types';
 import type { StainQcMonthlySheetDetail, StainQcOverallEvaluation } from '@/types/stain-qc';
 import { monthName } from '@/lib/shared/month-names';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 interface StainQcMonthlyFormProps {
   sheet: StainQcMonthlySheetDetail;
@@ -255,10 +257,12 @@ export function StainQcMonthlyForm({ sheet, user, can, onRefresh }: StainQcMonth
       />
 
       {canExportStainQc(can) && (
+        <PortalExportGate>
         <Button
           variant="outline"
           disabled={saving}
           onClick={async () => {
+            if (isPortalExportDenied()) return;
             setSaving(true);
             try {
               const blob = await renderStainQcFormPdf(sheet);
@@ -277,6 +281,7 @@ export function StainQcMonthlyForm({ sheet, user, can, onRefresh }: StainQcMonth
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Export PDF'}
         </Button>
+        </PortalExportGate>
       )}
     </div>
   );

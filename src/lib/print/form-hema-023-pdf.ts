@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   FORM_HEMA_023_DEPARTMENT,
   FORM_HEMA_023_DOCUMENT_NUMBER,
@@ -195,11 +196,13 @@ export function toFormHema023PdfModel(study: MixingStudy): FormHema023PdfModel {
 }
 
 export async function downloadFormHema023Pdf(model: FormHema023PdfModel): Promise<void> {
+  if (isPortalExportDenied()) return;
   const doc = await buildFormHema023Pdf(model);
   doc.save(formHema023PdfFilename(model.studyNumber));
 }
 
 export async function printFormHema023Pdf(model: FormHema023PdfModel): Promise<void> {
+  if (isPortalExportDenied()) return;
   const doc = await buildFormHema023Pdf(model);
   doc.autoPrint();
   window.open(doc.output('bloburl'), '_blank', 'noopener,noreferrer');

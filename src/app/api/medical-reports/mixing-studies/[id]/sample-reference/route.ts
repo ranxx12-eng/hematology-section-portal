@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { denyRestrictedViewerDownload } from '@/lib/permissions/restricted-viewer-server';
 import {
   decryptFormHema023SampleReference,
   FORM_HEMA_023_SYNTHETIC_KEY_VERSION,
@@ -71,6 +72,8 @@ export async function POST(
   const { id } = await context.params;
   const auth = await authorize(id);
   if ('error' in auth && auth.error) return auth.error;
+  const denied = await denyRestrictedViewerDownload(auth.supabase);
+  if (denied) return denied;
   const present = Boolean(auth.study.sampleReferencePresent);
   let row: Awaited<ReturnType<typeof readCiphertext>> = null;
   try {

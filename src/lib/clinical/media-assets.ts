@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   MEDIA_BUCKET,
   ROOT_FOLDER_ID,
@@ -68,6 +69,7 @@ async function attachSignedUrls(assets: MediaAssetRow[]): Promise<MediaAsset[]> 
       if (row.file_type !== 'image') {
         return mapMediaAsset(row);
       }
+      if (isPortalExportDenied()) return mapMediaAsset(row);
       const { data } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(row.storage_path, 3600);
       return mapMediaAsset(row, data?.signedUrl);
     }),
@@ -242,6 +244,7 @@ export async function createMediaSignedUrl(
   expiresIn = 3600,
 ): Promise<{ url: string | null; error: string | null }> {
   try {
+    if (isPortalExportDenied()) return { url: null, error: 'Download is not available for this account' };
     const supabase = createClient();
     const { data, error } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(storagePath, expiresIn);
     if (error) return { url: null, error: error.message };

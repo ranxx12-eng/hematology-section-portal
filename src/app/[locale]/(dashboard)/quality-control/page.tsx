@@ -98,6 +98,8 @@ import { canSoftDeleteModule } from '@/lib/records/restore';
 import { softDeleteOperationalRecord } from '@/lib/records/soft-delete';
 import '@/styles/qc-print.css';
 import type { Instrument, QCRecord } from '@/types';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
 
 const DEFAULT_QC_FILTERS = {
   instrumentId: 'all',
@@ -392,6 +394,7 @@ export default function QualityControlPage() {
   };
 
   const openReportExportDialog = (action: ReportExportAction) => {
+    if (!canUsePortalExport(can)) return;
     setExportAction(action);
     setDateRangeDialogOpen(true);
   };
@@ -628,12 +631,14 @@ export default function QualityControlPage() {
               </Link>
             </Button>
           )}
+          <PortalExportGate>
           <Button variant="outline" onClick={() => openReportExportDialog('pdf')} disabled={initialLoading || !!error || records.length === 0}>
             <Download className="h-4 w-4 me-2" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
           </Button>
           <Button variant="outline" onClick={() => openReportExportDialog('print')} disabled={initialLoading || !!error || records.length === 0}>
             <Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}
           </Button>
+          </PortalExportGate>
           {canViewDeleted && <ViewDeletedRecordsLink module="qc_records" locale={locale} />}
           {canQrAdmin && (
             <Button variant="outline" asChild>

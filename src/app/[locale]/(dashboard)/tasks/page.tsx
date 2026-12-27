@@ -49,6 +49,8 @@ import {
   type TaskFormData,
 } from '@/lib/tasks/schema';
 import type { Task } from '@/types';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 const KANBAN_STATUSES: Task['status'][] = ['not_started', 'in_progress', 'pending_review', 'pending_approval', 'completed'];
 
@@ -188,6 +190,7 @@ export default function TasksPage() {
   };
 
   const downloadCsv = () => {
+    if (isPortalExportDenied()) return;
     const csv = exportTasksCsv(filteredTasks, employeeNames);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -272,9 +275,11 @@ export default function TasksPage() {
           <p className="text-muted-foreground">{filteredTasks.length} tasks</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <PortalExportGate>
           <Button variant="outline" onClick={downloadCsv} disabled={filteredTasks.length === 0}>
             <Download className="h-4 w-4 me-2" />Export CSV
           </Button>
+          </PortalExportGate>
           {canManage && (
             <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditTask(null); setForm(emptyTaskForm()); } }}>
               <DialogTrigger asChild>

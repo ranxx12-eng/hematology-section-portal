@@ -1,3 +1,4 @@
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   CV_RESULT_STATUS_LABELS,
   CV_TREND_LABELS,
@@ -116,6 +117,7 @@ ${worksheets.join('\n')}
 }
 
 export function downloadCvMonitoringExcel(record: CvMonitoringRecord, auditEvents: CvMonitoringAuditEvent[]): void {
+  if (isPortalExportDenied()) return;
   const xml = buildCvMonitoringExcelXml(record, auditEvents);
   const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
   const url = URL.createObjectURL(blob);

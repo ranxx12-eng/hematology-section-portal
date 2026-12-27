@@ -32,6 +32,8 @@ import { downloadBodyFluidForm010Pdf } from '@/lib/print/body-fluid-form-010-pdf
 import { CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import { formatDateTime } from '@/lib/utils';
 import type { BodyFluidWorksheet } from '@/types/body-fluid-worksheet';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 function BodyFluidDetailContent() {
   const params = useParams<{ id: string }>();
@@ -83,7 +85,7 @@ function BodyFluidDetailContent() {
   };
 
   const handlePrint = async () => {
-    if (!worksheet || !user) return;
+    if (isPortalExportDenied() || !worksheet || !user) return;
     if (!canPrintMedicalReports(can) && !canViewMedicalReports(can)) {
       toast.error('You do not have permission to print this worksheet.');
       return;
@@ -107,10 +109,12 @@ function BodyFluidDetailContent() {
         <Button variant="outline" asChild>
           <Link href={`/${locale}/medical-reports/body-fluid`}>Back to History</Link>
         </Button>
+        <PortalExportGate>
         <Button variant="outline" onClick={() => void handlePrint()}>
           <Printer className="h-4 w-4 me-2" />
           {CONTROLLED_FORM_PRINT_LABEL}
         </Button>
+        </PortalExportGate>
       </div>
 
       <Card>

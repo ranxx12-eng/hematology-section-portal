@@ -46,6 +46,8 @@ import { CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import type { Permission } from '@/lib/permissions/roles';
 import type { Profile } from '@/types';
 import type { ComparisonStudy, MixingMode } from '@/types/comparison-study';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 interface OpenCloseMixingFormProps {
   study: ComparisonStudy;
@@ -124,6 +126,7 @@ export function OpenCloseMixingForm({ study, user, can, onRefresh }: OpenCloseMi
   };
 
   const exportPdf = async () => {
+    if (isPortalExportDenied()) return;
     const blob = await createComparisonForm018Pdf(study);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -155,9 +158,11 @@ export function OpenCloseMixingForm({ study, user, can, onRefresh }: OpenCloseMi
             <Input type="date" disabled={!editable} value={studyDate} onChange={(e) => setStudyDate(e.target.value)} />
           </div>
           {canExportComparisonStudies(can) && (
+            <PortalExportGate>
             <div className="sm:col-span-2">
               <Button variant="outline" size="sm" onClick={() => void exportPdf()}>{CONTROLLED_FORM_PRINT_LABEL}</Button>
             </div>
+            </PortalExportGate>
           )}
         </CardContent>
       </Card>

@@ -8,8 +8,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/components/providers/auth-provider';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
 import { fetchReportExportData } from '@/lib/clinical/reports-data';
 import { downloadCSV } from '@/lib/utils';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 const REPORTS = [
   { id: 'monthly-kpi', title: 'Monthly KPI Report', description: 'Operational counts from live Supabase data', headers: ['Metric', 'Value'] as const },
@@ -33,6 +35,7 @@ export default function ReportsPage() {
   if (accessDenied) return null;
 
   const exportCSV = async (reportId: string, headers: readonly string[]) => {
+    if (!canUsePortalExport(can)) return;
     setExporting(reportId);
     try {
       const rows = reportId === 'monthly-kpi'
@@ -62,10 +65,12 @@ export default function ReportsPage() {
               <CardDescription>{report.description}</CardDescription>
             </CardHeader>
             <CardContent>
+              <PortalExportGate>
               <Button variant="outline" className="w-full" disabled={exporting === report.id} onClick={() => exportCSV(report.id, report.headers)}>
                 {exporting === report.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 me-2" />}
                 Export CSV
               </Button>
+              </PortalExportGate>
             </CardContent>
           </Card>
         ))}

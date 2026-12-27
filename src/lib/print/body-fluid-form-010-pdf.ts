@@ -1,5 +1,6 @@
 import autoTable from 'jspdf-autotable';
 import { jsPDF } from 'jspdf';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import {
   AGREEMENT_NOTE,
   CLOT_STATUS_LABELS,
@@ -342,6 +343,7 @@ export async function createBodyFluidForm010Pdf(worksheet: BodyFluidWorksheet): 
 }
 
 export async function downloadBodyFluidForm010Pdf(worksheet: BodyFluidWorksheet): Promise<void> {
+  if (isPortalExportDenied()) return;
   const bytes = await createBodyFluidForm010Pdf(worksheet);
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

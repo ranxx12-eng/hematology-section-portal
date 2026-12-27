@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import { fetchInstrumentById, fetchInstruments } from '@/lib/clinical/instruments';
 import {
   computeDueStatus,
@@ -367,6 +368,7 @@ export async function reviewEquipmentMaintenanceRecord(
 }
 
 export async function getAttachmentSignedUrl(path: string): Promise<string | null> {
+  if (isPortalExportDenied()) return null;
   const supabase = createClient();
   const { data, error } = await supabase.storage.from(PPM_CALIBRATION_BUCKET).createSignedUrl(path, 3600);
   if (error || !data?.signedUrl) return null;

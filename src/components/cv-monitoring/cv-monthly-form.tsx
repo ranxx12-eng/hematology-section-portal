@@ -34,6 +34,8 @@ import {
 import type { Permission } from '@/lib/permissions/roles';
 import type { Profile } from '@/types';
 import type { CvMonitoringAuditEvent, CvMonitoringRecord } from '@/types/cv-monitoring';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 function recordToFormValues(record: CvMonitoringRecord): Record<string, CvResultFormValues> {
   const values: Record<string, CvResultFormValues> = {};
@@ -131,6 +133,7 @@ export function CvMonthlyForm({ record, user, can, onRefresh }: CvMonthlyFormPro
   };
 
   const exportPdf = async () => {
+    if (isPortalExportDenied()) return;
     const blob = await createCvForm015Pdf(record);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -143,6 +146,7 @@ export function CvMonthlyForm({ record, user, can, onRefresh }: CvMonthlyFormPro
   };
 
   const exportExcel = async () => {
+    if (isPortalExportDenied()) return;
     const audit = await fetchCvMonitoringAuditEvents(record.id);
     const auditEvents: CvMonitoringAuditEvent[] = audit.data.map((e) => ({
       id: e.id,
@@ -177,10 +181,12 @@ export function CvMonthlyForm({ record, user, can, onRefresh }: CvMonthlyFormPro
           {monthName(record.currentMonth)} {record.currentYear} · {record.instrumentNameSnapshot}
         </p>
         {canExportCvMonitoring(can) && (
+          <PortalExportGate>
           <div className="flex flex-wrap gap-2 pt-2">
             <Button variant="outline" size="sm" onClick={() => void exportPdf()}>{CONTROLLED_FORM_PRINT_LABEL}</Button>
             <Button variant="outline" size="sm" onClick={() => void exportExcel()}>{CONTROLLED_FORM_EXPORT_EXCEL_LABEL}</Button>
           </div>
+          </PortalExportGate>
         )}
       </div>
 

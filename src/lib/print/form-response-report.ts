@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import autoTable from 'jspdf-autotable';
 import { OFFICIAL_HOSPITAL_LOGO_SRC } from '@/lib/portal/official-logo.constants';
 import { formatAnswerValue, getResponseFields } from '@/components/form-builder/form-renderer';
@@ -74,6 +75,7 @@ export async function createFormResponsePdf(
 }
 
 export async function downloadFormResponsePdf(form: DynamicForm, response: FormResponse): Promise<void> {
+  if (isPortalExportDenied()) return;
   const doc = await createFormResponsePdf(form, response);
   const safeTitle = (form.formNumber || form.title).replace(/\s+/g, '-').toLowerCase();
   doc.save(`${safeTitle}-response-${response.id.slice(0, 8)}.pdf`);

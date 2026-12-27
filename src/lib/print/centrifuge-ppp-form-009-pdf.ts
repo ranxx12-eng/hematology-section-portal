@@ -1,5 +1,6 @@
 import autoTable from 'jspdf-autotable';
 import { jsPDF } from 'jspdf';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 import { PDFDocument } from 'pdf-lib';
 import {
   CENTRIFUGE_ASSET_CODE,
@@ -223,6 +224,7 @@ export async function downloadCentrifugePppForm009Pdf(
   calibration: CentrifugePppCalibration,
   instrument: Instrument,
 ): Promise<void> {
+  if (isPortalExportDenied()) return;
   const bytes = await createCentrifugePppForm009Pdf(calibration, instrument);
   if (!bytes) return;
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });

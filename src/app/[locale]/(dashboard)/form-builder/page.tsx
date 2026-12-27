@@ -43,6 +43,8 @@ import {
 } from '@/lib/forms/permissions';
 import { downloadCSV } from '@/lib/utils';
 import type { DynamicForm, FormField, FormResponse } from '@/types/modules';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 function toInput(form: DynamicForm): DynamicFormInput {
   return {
@@ -223,7 +225,7 @@ export default function FormBuilderPage() {
   }, [responses, responseFilter]);
 
   const exportCsv = () => {
-    if (!draftForm || !canResponses) return;
+    if (isPortalExportDenied() || !draftForm || !canResponses) return;
     const headers = ['Submission ID', 'Submitted At', 'Submitted By', 'Staff ID', ...draftForm.fields.map((f) => f.label)];
     const rows = filteredResponses.map((response) => [
       response.id,
@@ -363,7 +365,9 @@ export default function FormBuilderPage() {
                     <>
                   <div className="flex flex-wrap gap-2">
                     <Input placeholder="Search submitter or staff ID..." value={responseFilter} onChange={(e) => setResponseFilter(e.target.value)} className="max-w-xs" />
+                    <PortalExportGate>
                     <Button variant="outline" size="sm" onClick={exportCsv}><FileSpreadsheet className="h-4 w-4 me-1" />Export CSV</Button>
+                    </PortalExportGate>
                   </div>
                   {filteredResponses.map((response) => (
                     <Card key={response.id}>
@@ -377,9 +381,11 @@ export default function FormBuilderPage() {
                           </div>
                           <div className="flex gap-2">
                             <Button size="sm" variant="outline" onClick={() => setResponseView(response)}>View</Button>
+                            <PortalExportGate>
                             <Button size="sm" variant="outline" onClick={() => void downloadFormResponsePdf(draftForm, response)}>
                               <Printer className="h-4 w-4 me-1" />{CONTROLLED_FORM_PRINT_LABEL}
                             </Button>
+                            </PortalExportGate>
                           </div>
                         </div>
                       </CardContent>
@@ -456,9 +462,11 @@ export default function FormBuilderPage() {
                   <p className="text-sm text-muted-foreground">{formatAnswerValue(responseView.answers[field.id])}</p>
                 </div>
               ))}
+              <PortalExportGate>
               <Button onClick={() => void downloadFormResponsePdf(draftForm, responseView)}>
                 <Download className="h-4 w-4 me-2" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
               </Button>
+              </PortalExportGate>
             </div>
           )}
         </DialogContent>

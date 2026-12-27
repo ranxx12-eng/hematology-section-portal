@@ -64,8 +64,8 @@ export const COMMAND_CENTER_NAV_GROUPS: CommandCenterNavGroup[] = [
     id: 'grp-operations',
     labelKey: 'moduleOperations',
     items: [
-      navItem('nav-rejections', '/sample-rejections', 'sampleRejections', 'TestTube2', 'sample_rejections.view'),
-      navItem('nav-critical', '/critical-values', 'criticalValues', 'AlertTriangle', 'critical_values.view'),
+      navItem('nav-rejections', '/sample-rejections', 'sampleRejections', 'TestTube2', undefined, ['sample_rejections.view', 'sample_rejections.statistics']),
+      navItem('nav-critical', '/critical-values', 'criticalValues', 'AlertTriangle', undefined, ['critical_values.view', 'critical_values.statistics']),
       navItem('nav-ppm-calibration', '/ppm-calibration', 'ppmCalibration', 'Gauge', 'ppm_calibration.view'),
       navItem('nav-maintenance', '/maintenance', 'maintenance', 'Wrench', 'maintenance.view'),
       navItem('nav-inventory', '/inventory', 'inventory', 'Package', 'inventory.view'),

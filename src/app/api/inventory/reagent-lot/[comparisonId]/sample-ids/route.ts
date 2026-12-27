@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { denyRestrictedViewerDownload } from '@/lib/permissions/restricted-viewer-server';
 import {
   assertSampleIdAllowedForStorage,
   decryptSampleId,
@@ -32,6 +33,8 @@ export async function GET(
   const auth = await requireInventoryManage();
   if ('error' in auth && auth.error) return auth.error;
   const { supabase } = auth;
+  const denied = await denyRestrictedViewerDownload(supabase);
+  if (denied) return denied;
   const { comparisonId } = await context.params;
 
   const { data, error } = await supabase

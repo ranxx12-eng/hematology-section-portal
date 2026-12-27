@@ -58,6 +58,9 @@ import { CONTROLLED_FORM_EXPORT_PDF_LABEL, CONTROLLED_FORM_PRINT_LABEL } from '@
 import { formatReportingPeriodLabel, type ReportDateRange } from '@/lib/print/report-date-range';
 import { resolveStaffContext } from '@/lib/clinical/staff-context';
 import { canSoftDeleteModule } from '@/lib/records/restore';
+import { CriticalValuesStatistics } from '@/components/statistics/critical-values-statistics';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 import '@/styles/critical-values-print.css';
 import type { CriticalValue } from '@/types';
 
@@ -115,14 +118,22 @@ export default function CriticalValuesPage() {
     return [...new Set([...CRITICAL_VALUE_DEPARTMENTS, ...fromRecords])].sort();
   }, [records]);
 
+  const canViewRecords = can('critical_values.view');
+  const canViewStatistics = can('critical_values.statistics');
+
   const loadRecords = useCallback(async () => {
+    if (!canViewRecords) {
+      setRecords([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     const result = await fetchCriticalValues();
     setRecords(result.data);
     setError(result.error);
     setLoading(false);
-  }, []);
+  }, [canViewRecords]);
 
   useEffect(() => {
     void loadRecords();
@@ -134,9 +145,9 @@ export default function CriticalValuesPage() {
     }
   }, [user?.fullName, editingId]);
 
-  const accessDenied = !can('critical_values.view');
+  const accessDenied = !canViewRecords && !canViewStatistics;
   useRouteReplace(accessDenied, `/${locale}/unauthorized`);
-  if (accessDenied) return null;
+  const exportAllowed = canUsePortalExport(can);
 
   const openAddDialog = () => {
     setEditingId(null);
@@ -270,6 +281,7 @@ export default function CriticalValuesPage() {
   };
 
   const exportCsv = () => {
+    if (!exportAllowed) return;
     const headers = [
       'Date', 'Patient ID', 'Patient Name', 'Lab Accession', 'Tests', 'Critical Value',
       'Informed to Dr', 'Dr ID', 'Department', 'Escalation To', 'Verify Time', 'Informed Time', 'Read Back', 'Initial',
@@ -284,6 +296,7 @@ export default function CriticalValuesPage() {
   };
 
   const openReportExportDialog = (action: ReportExportAction) => {
+    if (!exportAllowed) return;
     setExportAction(action);
     setDateRangeDialogOpen(true);
   };
@@ -292,6 +305,7 @@ export default function CriticalValuesPage() {
     const period = formatReportingPeriodLabel(range, locale);
     setDateRangeDialogOpen(false);
 
+    if (!exportAllowed) return;
     if (exportAction === 'pdf') {
       void createCriticalValuesPdf(filteredRecords, period).then((doc) => {
         doc.save('critical-values.pdf');
@@ -378,6 +392,9 @@ export default function CriticalValuesPage() {
       ),
     },
   ], [can, canDelete, canManage, locale, revealed, role, tc]);
+
+  if (accessDenied) return null;
+  if (!canViewRecords && canViewStatistics) return <CriticalValuesStatistics />;
 
   const formFields = (
     <div className="space-y-3 max-h-[70vh] overflow-y-auto pe-1">
@@ -498,6 +515,7 @@ export default function CriticalValuesPage() {
           fallbackSubtitle="Patient IDs are masked by default"
         >
           <div className="flex flex-wrap gap-2">
+            <PortalExportGate>
             <Button variant="outline" onClick={exportCsv} disabled={loading || !!error || records.length === 0}>
               <Download className="h-4 w-4 me-2" />CSV
             </Button>
@@ -507,6 +525,7 @@ export default function CriticalValuesPage() {
             <Button variant="outline" onClick={() => openReportExportDialog('print')} disabled={loading || !!error || records.length === 0}>
               <Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}
             </Button>
+            </PortalExportGate>
             {canViewDeleted && <ViewDeletedRecordsLink module="critical_values" locale={locale} />}
             {canManage && (
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

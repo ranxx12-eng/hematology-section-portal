@@ -47,6 +47,8 @@ import type {
   PpmCalibrationTab,
 } from '@/types/ppm-calibration';
 import type { CentrifugePppCalibrationListItem } from '@/types/centrifuge-ppp-calibration';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 const TAB_LABELS: Record<PpmCalibrationTab, string> = {
   overview: 'Overview',
@@ -303,6 +305,7 @@ export default function PpmCalibrationPage() {
   };
 
   const exportPdf = async (mode: 'ppm_due' | 'calibration_due' | 'history') => {
+    if (isPortalExportDenied()) return;
     const doc = await createPpmCalibrationReportPdf({ mode, summaries, records, locale });
     if (!doc) {
       toast.error('No data to export');
@@ -334,12 +337,14 @@ export default function PpmCalibrationPage() {
                 </Button>
               </>
             )}
+            <PortalExportGate>
             <PpmCalibrationReportsMenu
               onExportPpmDue={() => void exportPdf('ppm_due')}
               onExportCalibrationDue={() => void exportPdf('calibration_due')}
               onExportHistory={() => void exportPdf('history')}
               onPrint={() => window.print()}
             />
+            </PortalExportGate>
           </div>
         </div>
       </PageContentSections>

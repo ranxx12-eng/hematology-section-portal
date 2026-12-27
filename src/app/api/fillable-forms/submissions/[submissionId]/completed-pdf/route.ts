@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { FILLABLE_FORMS_BUCKET } from '@/lib/fillable-pdf/schema';
+import { denyRestrictedViewerDownload } from '@/lib/permissions/restricted-viewer-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,8 @@ export async function GET(
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const denied = await denyRestrictedViewerDownload(supabase);
+  if (denied) return denied;
 
   const { data: submission, error } = await supabase
     .from('fillable_pdf_submissions')

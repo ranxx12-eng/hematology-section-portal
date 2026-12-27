@@ -1,3 +1,5 @@
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+
 /**
  * Portal-wide controlled form print standard.
  *
@@ -61,6 +63,7 @@ export interface ControlledFormPrintOptions {
 }
 
 function triggerBrowserDownload(blob: Blob, filename: string): void {
+  if (isPortalExportDenied()) return;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

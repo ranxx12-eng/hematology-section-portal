@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { monthName } from '@/lib/shared/month-names';
 import { formatDateTime } from '@/lib/utils';
 import type { QcCatalogCardViewModel } from '@/lib/qc-records/qc-catalog';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 function statusVariant(status: QcCatalogCardViewModel['status']): 'default' | 'secondary' | 'destructive' | 'warning' | 'outline' {
   switch (status) {
@@ -134,9 +135,11 @@ export function QcCatalogGrid({
                       <Button size="sm" variant="outline" asChild>
                         <Link href={`${monthlyHref}#history`}>Checklist history</Link>
                       </Button>
+                      <PortalExportGate>
                       <Button size="sm" variant="outline" asChild>
                         <Link href={`${monthlyHref}#report`}>Print / Export Monthly QC Report</Link>
                       </Button>
+                      </PortalExportGate>
                     </>
                   )}
                   {canReview && card.status === 'Pending Review' && card.kind !== 'rapi_stain' && (

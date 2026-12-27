@@ -51,6 +51,8 @@ import { formatInstrumentSelectorLabel } from '@/lib/ppm-calibration/instrument-
 import type { Permission } from '@/lib/permissions/roles';
 import type { Instrument, Profile } from '@/types';
 import type { ComparisonAuditEvent, ComparisonManualReviewDecision, ComparisonSectionCode, ComparisonStudy } from '@/types/comparison-study';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 const WIZARD_STEPS = ['Setup', 'Sections', 'Samples', 'Results', 'Summary', 'Submit'] as const;
 const SECTION_OPTIONS: ComparisonSectionCode[] = ['CBC', 'COAGULATION', 'ESR'];
@@ -255,7 +257,7 @@ export function StandardComparisonForm({ study, user, can, onRefresh }: Standard
   };
 
   const exportPdf = async () => {
-    if (!canExportComparisonStudies(can)) return;
+    if (isPortalExportDenied() || !canExportComparisonStudies(can)) return;
     const blob = await createComparisonForm013Pdf(study);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -268,7 +270,7 @@ export function StandardComparisonForm({ study, user, can, onRefresh }: Standard
   };
 
   const exportExcel = async () => {
-    if (!canExportComparisonStudies(can)) return;
+    if (isPortalExportDenied() || !canExportComparisonStudies(can)) return;
     const audit = await fetchComparisonAuditEvents(study.id);
     const auditEvents: ComparisonAuditEvent[] = audit.data.map((event) => ({
       id: event.id,
@@ -300,10 +302,12 @@ export function StandardComparisonForm({ study, user, can, onRefresh }: Standard
           {FORM_HEMA_013_CODE} · {study.studyNumber} · v{study.versionNumber}
         </p>
         {canExportComparisonStudies(can) && (
+          <PortalExportGate>
           <div className="flex flex-wrap gap-2 pt-2">
             <Button variant="outline" size="sm" onClick={() => void exportPdf()}>{CONTROLLED_FORM_PRINT_LABEL}</Button>
             <Button variant="outline" size="sm" onClick={() => void exportExcel()}>{CONTROLLED_FORM_EXPORT_EXCEL_LABEL}</Button>
           </div>
+          </PortalExportGate>
         )}
       </div>
 

@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useAuth } from '@/components/providers/auth-provider';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
 import { PdfPageViewer } from '@/components/fillable-pdf/pdf-page-viewer';
 import { buildInitialFillValues } from '@/lib/fillable-pdf/field-values';
 import { downloadCompletedPdf, generateCompletedFillablePdf } from '@/lib/fillable-pdf/generate-completed-pdf';
@@ -23,6 +24,7 @@ import { canSubmitForms, canViewPublishedForms } from '@/lib/forms/permissions';
 import { CONTROLLED_FORM_EXPORT_PDF_LABEL } from '@/lib/print/controlled-form';
 import { normalizeStaffId } from '@/lib/staff/identity';
 import type { FillablePdfTemplate } from '@/types/modules';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 export default function FillableFormFillPage() {
   const params = useParams<{ templateId: string }>();
@@ -107,7 +109,7 @@ export default function FillableFormFillPage() {
   };
 
   const handleDownloadPreview = async () => {
-    if (!template) return;
+    if (!canUsePortalExport(can) || !template) return;
     try {
       const buffer = await fetchPdfArrayBuffer(resolveTemplatePdfUrl(template.id));
       const bytes = await generateCompletedFillablePdf(new Uint8Array(buffer), template, values);
@@ -140,9 +142,11 @@ export default function FillableFormFillPage() {
           {[0.75, 1, 1.25].map((s) => (
             <Button key={s} size="sm" variant={scale === s ? 'default' : 'outline'} onClick={() => setScale(s)}>{Math.round(s * 100)}%</Button>
           ))}
+          <PortalExportGate>
           <Button size="sm" variant="outline" onClick={() => void handleDownloadPreview()}>
             <Download className="h-4 w-4 me-1" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}
           </Button>
+          </PortalExportGate>
           {!isPreview && canFill && (
             <Button size="sm" disabled={submitting} onClick={() => void handleSubmit()}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <Send className="h-4 w-4 me-1" />}

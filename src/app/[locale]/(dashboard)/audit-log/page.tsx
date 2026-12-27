@@ -12,10 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/components/providers/auth-provider';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
 import { fetchAuditLogs } from '@/lib/clinical/audit-logs';
 import { fetchProfileNameMap } from '@/lib/clinical/employees';
 import { formatDateTime, downloadCSV } from '@/lib/utils';
 import type { AuditLog } from '@/types';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 export default function AuditLogPage() {
   const tc = useTranslations('common');
@@ -71,6 +73,7 @@ export default function AuditLogPage() {
   };
 
   const exportLog = () => {
+    if (!canUsePortalExport(can)) return;
     downloadCSV('audit-log.csv', ['Timestamp', 'User', 'Action', 'Module', 'Record ID'], filtered.map((l) => [
       l.createdAt, getUserName(l.userId), l.action, l.module, l.recordId ?? '',
     ]));
@@ -93,7 +96,9 @@ export default function AuditLogPage() {
           <h1 className="text-2xl font-bold">Audit Center</h1>
           <p className="text-muted-foreground">Centralized activity tracking — login, CRUD, exports, and user actions</p>
         </div>
+        <PortalExportGate>
         <Button variant="outline" onClick={exportLog}><Download className="h-4 w-4 me-2" />Export</Button>
+        </PortalExportGate>
       </div>
 
       <div className="flex flex-wrap gap-3">

@@ -12,6 +12,7 @@ export const ROLES = [
   'lab_technologist',
   'trainee',
   'read_only',
+  'restricted_viewer',
   // Legacy DB enum values — mapped at runtime
   'quality_link',
   'viewer',
@@ -74,6 +75,7 @@ export const ROLE_LABELS: Record<Role, { en: string; ar: string }> = {
   lab_technologist: { en: 'Laboratory Technologist', ar: 'فني مختبر' },
   trainee: { en: 'Trainee', ar: 'متدرب' },
   read_only: { en: 'Read Only', ar: 'قراءة فقط' },
+  restricted_viewer: { en: 'Restricted Viewer', ar: 'مشاهد مقيد' },
   quality_link: { en: 'Quality Link', ar: 'رابط الجودة' },
   viewer: { en: 'Read Only', ar: 'قراءة فقط' },
 };
@@ -200,7 +202,10 @@ export type Permission =
   | 'stain_qc.review'
   | 'stain_qc.approve'
   | 'stain_qc.export'
-  | 'stain_qc.amend';
+  | 'stain_qc.amend'
+  | 'portal.restricted_viewer'
+  | 'critical_values.statistics'
+  | 'sample_rejections.statistics';
 
 const QUALITY_OFFICER_PERMISSIONS: Permission[] = [
   'employees.view', 'employees.manage',
@@ -234,6 +239,16 @@ const READ_ONLY_PERMISSIONS: Permission[] = [
   'inventory.view', 'meetings.view', 'notifications.view',
   'announcements.view', 'calendar.view', 'forms.view',
   'cms.view',
+];
+
+const RESTRICTED_VIEWER_PERMISSIONS: Permission[] = [
+  'announcements.view', 'calendar.view', 'cms.view', 'documents.view', 'employees.view',
+  'environmental.view', 'forms.view', 'instruments.view', 'inventory.view', 'maintenance.view',
+  'meetings.view', 'notifications.view', 'qc.view', 'reports.view', 'stain_qc.view',
+  'tasks.view', 'training.view',
+  'portal.restricted_viewer',
+  'critical_values.statistics',
+  'sample_rejections.statistics',
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -418,6 +433,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'announcements.view', 'calendar.view', 'cms.view',
   ],
   read_only: READ_ONLY_PERMISSIONS,
+  restricted_viewer: RESTRICTED_VIEWER_PERMISSIONS,
   viewer: READ_ONLY_PERMISSIONS,
 };
 

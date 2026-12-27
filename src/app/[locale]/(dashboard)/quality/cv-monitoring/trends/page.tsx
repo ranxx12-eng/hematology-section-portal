@@ -30,6 +30,8 @@ import { canExportCvMonitoring, canViewCvMonitoring } from '@/lib/cv-monitoring/
 import { downloadCSV } from '@/lib/utils';
 import type { Instrument } from '@/types';
 import type { CvTrendDataPoint } from '@/types/cv-monitoring';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 export default function CvMonitoringTrendsPage() {
   const locale = useLocale();
@@ -76,7 +78,7 @@ export default function CvMonitoringTrendsPage() {
   }, [points]);
 
   const exportTrend = () => {
-    if (!canExportCvMonitoring(can)) return;
+    if (isPortalExportDenied() || !canExportCvMonitoring(can)) return;
     downloadCSV('cv-trend-data.csv',
       ['Month', 'Year', 'Instrument', 'Level', 'Analyte', 'Mean', 'SD', 'CV %', 'CV Limit', 'Status'],
       points.map((p) => [
@@ -101,7 +103,7 @@ export default function CvMonitoringTrendsPage() {
               <p className="text-muted-foreground">Long-term CV monitoring from approved records</p>
             </div>
           </div>
-          {canExportCvMonitoring(can) && <Button variant="outline" onClick={exportTrend}>Export Trend Data</Button>}
+          {canExportCvMonitoring(can) && <PortalExportGate><Button variant="outline" onClick={exportTrend}>Export Trend Data</Button></PortalExportGate>}
         </div>
 
         <div className="flex flex-wrap gap-3">

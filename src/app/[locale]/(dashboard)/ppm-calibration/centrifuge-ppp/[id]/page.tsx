@@ -46,6 +46,8 @@ import { createCentrifugePppForm009Pdf, downloadCentrifugePppForm009Pdf } from '
 import { CONTROLLED_FORM_PRINT_LABEL } from '@/lib/print/controlled-form';
 import type { CentrifugePppCalibration } from '@/types/centrifuge-ppp-calibration';
 import type { Instrument } from '@/types';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
 
 function CentrifugePppDetailContent() {
   const params = useParams<{ id: string }>();
@@ -161,7 +163,7 @@ function CentrifugePppDetailContent() {
   };
 
   const handleDownloadPdf = async () => {
-    if (!calibration || !instrument) return;
+    if (isPortalExportDenied() || !calibration || !instrument) return;
     await downloadCentrifugePppForm009Pdf(calibration, instrument);
   };
 
@@ -177,9 +179,11 @@ function CentrifugePppDetailContent() {
         <Button variant="outline" asChild>
           <Link href={`/${locale}/ppm-calibration/centrifuge-ppp`}>Back to History</Link>
         </Button>
+        <PortalExportGate>
         <Button variant="outline" onClick={() => void handleDownloadPdf()}>
           <Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}
         </Button>
+        </PortalExportGate>
       </div>
 
       <Card>

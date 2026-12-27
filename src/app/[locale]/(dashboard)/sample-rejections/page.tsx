@@ -69,6 +69,9 @@ import { CONTROLLED_FORM_EXPORT_PDF_LABEL, CONTROLLED_FORM_PRINT_LABEL } from '@
 import { formatReportingPeriodLabel, type ReportDateRange } from '@/lib/print/report-date-range';
 import { canSoftDeleteModule } from '@/lib/records/restore';
 import { softDeleteOperationalRecord } from '@/lib/records/soft-delete';
+import { SampleRejectionsStatistics } from '@/components/statistics/sample-rejections-statistics';
+import { canUsePortalExport } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 import '@/styles/sample-rejection-print.css';
 import type { SampleRejection } from '@/types';
 
@@ -122,14 +125,22 @@ export default function SampleRejectionsPage() {
     }
   }, [searchParams]);
 
+  const canViewRecords = can('sample_rejections.view');
+  const canViewStatistics = can('sample_rejections.statistics');
+
   const loadRecords = useCallback(async () => {
+    if (!canViewRecords) {
+      setRecords([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     const result = await fetchSampleRejections();
     setRecords(result.data);
     setError(result.error);
     setLoading(false);
-  }, []);
+  }, [canViewRecords]);
 
   useEffect(() => {
     void loadRecords();
@@ -148,8 +159,9 @@ export default function SampleRejectionsPage() {
     });
   }, [user]);
 
-  const accessDenied = !can('sample_rejections.view');
+  const accessDenied = !canViewRecords && !canViewStatistics;
   useRouteReplace(accessDenied, `/${locale}/unauthorized`);
+  const exportAllowed = canUsePortalExport(can);
 
   const openAddDialog = () => {
     setEditingId(null);
@@ -320,6 +332,7 @@ export default function SampleRejectionsPage() {
   const departmentOptions = useRejectionDepartmentOptions(records);
 
   const exportCsv = () => {
+    if (!exportAllowed) return;
     const headers = ['Patient ID', 'Patient Name', 'ACC#', 'Department', 'Date', 'Time', 'Tests', 'Tube', 'Reasons', 'Replacement Status', 'Review Status'];
     const rows = filtered.map((r) => [
       r.patientId, r.patientName, r.patientLabAccNumber, r.department, r.rejectionDate, r.rejectionTime,
@@ -331,6 +344,7 @@ export default function SampleRejectionsPage() {
   };
 
   const openReportExportDialog = (action: ReportExportAction) => {
+    if (!exportAllowed) return;
     setExportAction(action);
     setDateRangeDialogOpen(true);
   };
@@ -339,6 +353,7 @@ export default function SampleRejectionsPage() {
     const period = formatReportingPeriodLabel(range, locale);
     setDateRangeDialogOpen(false);
 
+    if (!exportAllowed) return;
     if (exportAction === 'pdf') {
       void createSampleRejectionPdf(filteredRecords, period).then((doc) => {
         doc.save('sample-rejections.pdf');
@@ -419,6 +434,7 @@ export default function SampleRejectionsPage() {
   ], [can, canDelete, canManage, locale, tc, user?.id]);
 
   if (accessDenied) return null;
+  if (!canViewRecords && canViewStatistics) return <SampleRejectionsStatistics />;
 
   return (
     <div className="clinical-print-report sample-rejection-print-report space-y-6">
@@ -431,9 +447,11 @@ export default function SampleRejectionsPage() {
           fallbackSubtitle="Document rejected samples and track replacement sample status."
         >
           <div className="flex flex-wrap gap-2">
+            <PortalExportGate>
             <Button variant="outline" onClick={exportCsv} disabled={loading || !!error}><Download className="h-4 w-4 me-2" />CSV</Button>
             <Button variant="outline" onClick={() => openReportExportDialog('pdf')} disabled={loading || !!error || records.length === 0}><Download className="h-4 w-4 me-2" />{CONTROLLED_FORM_EXPORT_PDF_LABEL}</Button>
             <Button variant="outline" onClick={() => openReportExportDialog('print')} disabled={loading || !!error || records.length === 0}><Printer className="h-4 w-4 me-2" />{CONTROLLED_FORM_PRINT_LABEL}</Button>
+            </PortalExportGate>
             {canViewDeleted && <ViewDeletedRecordsLink module="sample_rejections" locale={locale} />}
             {canManage && (
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

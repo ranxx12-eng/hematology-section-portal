@@ -17,6 +17,8 @@ import { Loader2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { NEWSLETTER_TOPICS } from '@/lib/portal-content/defaults';
 import type { Newsletter } from '@/types/portal-content';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 
 const DEFAULT_NEWSLETTER_FILTERS = {
   search: '',
@@ -69,6 +71,7 @@ export default function WeeklyNewsletterPage() {
   );
 
   const downloadPdf = (n: Newsletter) => {
+    if (isPortalExportDenied()) return;
     if (!n.pdfDataUrl) {
       const blob = new Blob([`<html><body><h1>${n.title}</h1>${n.onlineContent}</body></html>`], { type: 'text/html' });
       const url = URL.createObjectURL(blob);
@@ -171,9 +174,11 @@ export default function WeeklyNewsletterPage() {
                 <Button size="sm" className="flex-1" onClick={() => setReading(n)}>
                   <BookOpen className="h-4 w-4 me-1" />Read Online
                 </Button>
+                <PortalExportGate>
                 <Button size="sm" variant="outline" onClick={() => downloadPdf(n)}>
                   <Download className="h-4 w-4 me-1" />PDF
                 </Button>
+                </PortalExportGate>
               </div>
             </CardContent>
           </Card>

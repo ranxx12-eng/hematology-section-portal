@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { isPortalExportDenied } from '@/lib/permissions/portal-export';
+import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,6 +57,7 @@ function Mark({ mark }: { mark: RunMark }) {
 }
 
 async function savePdf(bytes: Uint8Array, filename: string, print: boolean) {
+  if (isPortalExportDenied()) return;
   const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   if (print) {
@@ -232,8 +235,10 @@ export function AlinityQcChecklist({
           <Label>Year</Label>
           <Input type="number" min={2000} max={2100} value={year} onChange={(event) => setYear(Number(event.target.value))} className="w-28" />
         </div>
+        <PortalExportGate>
         <Button variant="outline" onClick={() => void exportReport(false)} disabled={!built || busy}>Export PDF</Button>
         <Button variant="outline" onClick={() => void exportReport(true)} disabled={!built || busy}>Print</Button>
+        </PortalExportGate>
       </div>
       <div>
         <h2 className="text-lg font-semibold">Form-Hema-024 · {instrumentName}</h2>
