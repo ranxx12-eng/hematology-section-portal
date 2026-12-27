@@ -100,6 +100,13 @@ export const COMMAND_CENTER_NAV_GROUPS: CommandCenterNavGroup[] = [
     ],
   },
   {
+    id: 'grp-ai',
+    labelKey: 'moduleAI',
+    items: [
+      navItem('nav-ai', '/ai-assistant', 'aiAssistant', 'Bot'),
+    ],
+  },
+  {
     id: 'grp-administration',
     labelKey: 'moduleAdministration',
     items: [

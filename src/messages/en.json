@@ -127,5 +127,26 @@
     "achieved": "Achieved",
     "atRisk": "At Risk",
     "notAchieved": "Not Achieved"
+  },
+  "aiAssistant": {
+    "title": "AI Assistant",
+    "subtitle": "Bilingual assistant for portal guidance and permitted Hematology Section data.",
+    "chatTitle": "Ask the assistant",
+    "privacyNotice": "Do not enter patient names, MRNs, accession numbers, sample IDs, passwords, or other identifiers. The assistant is read-only and only uses data your role is allowed to see.",
+    "notConfiguredTitle": "AI provider is not configured",
+    "notConfigured": "The assistant cannot answer until a server-side OPENAI_API_KEY is added in the hosting environment. Portal pages remain available from the sidebar.",
+    "statusError": "Unable to check assistant status. Sign in again and retry.",
+    "emptyState": "Ask how to use a portal module, or ask for a permitted operational summary such as open tasks, QC status, TAT, inventory, training, or CAPA.",
+    "placeholder": "Type a question in English or Arabic",
+    "send": "Send",
+    "clear": "Clear",
+    "thinking": "Preparing a reply…",
+    "sendError": "Unable to send this question. Please try again.",
+    "rateLimited": "Too many questions were sent. Please wait a few minutes and try again.",
+    "charCount": "{count} / {max} characters",
+    "suggestPortal": "How do I record a critical value?",
+    "suggestTasks": "Summarize my visible open tasks.",
+    "suggestQc": "What QC items need attention?",
+    "suggestTat": "How is TAT performing?"
   }
 }
