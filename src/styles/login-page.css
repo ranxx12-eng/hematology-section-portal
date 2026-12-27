@@ -55,20 +55,30 @@
   margin-bottom: 1.125rem;
 }
 
+.login-card__logo-image {
+  display: block;
+  width: 230px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
 .login-card__title {
-  font-size: 1.375rem;
+  margin: 0;
+  font-size: clamp(0.95rem, 3.7vw, 1.2rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--primary);
-  line-height: 1.25;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .login-card__subtitle {
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: color-mix(in srgb, var(--primary) 72%, var(--muted-foreground));
-  line-height: 1.4;
+  margin-top: 7px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--primary) 58%, var(--muted-foreground));
+  line-height: 1.35;
 }
 
 .login-card__divider {
@@ -236,6 +246,14 @@
 
   .login-card__header {
     padding: 1.5rem 1.5rem 0.625rem;
+  }
+
+  .login-card__logo-image {
+    width: 190px;
+  }
+
+  .login-card__title {
+    font-size: clamp(0.9rem, 4.4vw, 1.1rem);
   }
 
   .login-card__body {

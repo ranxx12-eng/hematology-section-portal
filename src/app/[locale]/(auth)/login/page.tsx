@@ -13,7 +13,6 @@ import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoginScene } from '@/components/auth/login-scene';
-import { PortalLogo } from '@/components/shared/portal-logo';
 import { useAuth } from '@/components/providers/auth-provider';
 import {
   clearPersistedPostLoginPath,
@@ -98,7 +97,12 @@ function LoginPageContent() {
       <div className="login-card">
         <div className="login-card__header">
           <div className="login-card__logo">
-            <PortalLogo imageClassName="h-14 w-auto max-w-[4rem]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/portal/lep-login-logo.png"
+              alt="LEP"
+              className="login-card__logo-image"
+            />
           </div>
           <h1 className="login-card__title">{t('loginTitle')}</h1>
           <p className="login-card__subtitle">{t('loginSubtitle')}</p>
