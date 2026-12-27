@@ -118,6 +118,9 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_DEMO_MODE=true          # Set to false when Supabase is configured
 NEXT_PUBLIC_DEFAULT_TIMEZONE=Asia/Riyadh
+
+# Optional AI Assistant (server-only)
+# OPENAI_API_KEY=your-openai-api-key
 ```
 
 ## Supabase Setup
@@ -239,6 +242,7 @@ Already hosted — ensure migrations are applied and RLS is enabled.
 - [ ] Advanced quiz builder with image upload
 - [ ] Calendar view for tasks and meetings
 - [ ] Two-factor authentication
+- [x] Bilingual AI Assistant for portal guidance and permission-aware operational summaries
 - [ ] Automated backup scheduling
 
 ## License
