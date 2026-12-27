@@ -50,6 +50,16 @@ export const COMMAND_CENTER_NAV_GROUPS: CommandCenterNavGroup[] = [
     ],
   },
   {
+    id: 'grp-about',
+    labelKey: 'moduleAbout',
+    items: [
+      navItem('nav-service-scope', '/service-scope', 'serviceScope', 'BookOpen'),
+      navItem('nav-leadership', '/our-leadership', 'ourLeadership', 'Users'),
+      navItem('nav-mission', '/mission-vision', 'missionVision', 'ClipboardList'),
+      navItem('nav-newsletter', '/weekly-newsletter', 'weeklyNewsletter', 'FileText'),
+    ],
+  },
+  {
     id: 'grp-quality',
     labelKey: 'moduleQuality',
     items: [

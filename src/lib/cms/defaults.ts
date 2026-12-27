@@ -27,9 +27,10 @@ export function createDefaultNavigation(): NavGroupConfig[] {
     {
       id: 'grp-about', labelKey: 'moduleAbout', icon: 'Target', sortOrder: 1, visible: true,
       items: [
-        item('nav-leadership', '/our-leadership', 'ourLeadership', 'Users2', 0),
-        item('nav-mission', '/mission-vision', 'missionVision', 'Target', 1),
-        item('nav-newsletter', '/weekly-newsletter', 'weeklyNewsletter', 'Newspaper', 2),
+        item('nav-service-scope', '/service-scope', 'serviceScope', 'BookOpen', 0),
+        item('nav-leadership', '/our-leadership', 'ourLeadership', 'Users2', 1),
+        item('nav-mission', '/mission-vision', 'missionVision', 'Target', 2),
+        item('nav-newsletter', '/weekly-newsletter', 'weeklyNewsletter', 'Newspaper', 3),
       ],
     },
     {
