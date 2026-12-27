@@ -1,6 +1,6 @@
 # Read-only child policies and Form-Hema-024 viewing
 
-This note documents migration `079_read_only_child_policies_and_checklist_view.sql`. It does not encrypt patient data and does not complete a compliance assessment.
+This note documents migrations `079_read_only_child_policies_and_checklist_view.sql` and `080_inventory_lot_parent_delete_lock.sql`. It does not encrypt patient data and does not complete a compliance assessment.
 
 ## Confirmed gap
 
@@ -20,7 +20,7 @@ Affected tables:
 - `cv_monitoring_results` / `cv_results_all`
 - `inventory_reagent_lot_comparison_results` / `inventory_reagent_lot_results_all`
 
-Other live `FOR ALL` policies used manage permissions in both `USING` and `WITH CHECK`. Those were not classified as this finding.
+Follow-up locked-record testing found a second hard-delete path: `inventory_reagent_lot_comparisons` still used `FOR ALL` with `inventory.manage`. An authorized writer could DELETE a parent study in any status, and result children disappeared through `ON DELETE CASCADE`.
 
 ## Permission mapping
 
@@ -37,9 +37,11 @@ Other live `FOR ALL` policies used manage permissions in both `USING` and `WITH 
 | CV result update | writer path above, or `cv_monitoring.review` |
 | Inventory result select | `inventory.view` |
 | Inventory result insert/update/delete | `inventory.manage` and parent `draft` or `returned` |
+| Inventory parent insert/update | `inventory.manage` |
+| Inventory parent hard delete | denied; no `DELETE` policy |
 | Checklist create | `qc.manage` |
 
-Hard delete remains available only where the application already deleted rows: stain QC children, comparison samples, and inventory result rows. Comparison sections/results, mixing samples/results, and CV levels/results have no `DELETE` policy.
+Hard delete remains available only where the application already deleted rows: stain QC children, comparison samples, and inventory result rows. Comparison sections/results, mixing samples/results, CV levels/results, and inventory parent studies have no `DELETE` policy.
 
 Child reparenting is blocked by trigger. Parent workflow locks remain in the command policies.
 
@@ -51,10 +53,47 @@ Child reparenting is blocked by trigger. Parent workflow locks remain in the com
 
 ## Preview tests
 
-Authenticated Preview checks live in `supabase/scripts/run_preview_policy_rls.py` and `supabase/scripts/run_preview_policy_followup.py`. They read gitignored `.env.local` and `.preview-e2e-credentials.local.json` and refuse to run unless the URL is the isolated Preview project.
+Authenticated Preview checks live in `supabase/scripts/run_preview_policy_rls.py`, `supabase/scripts/run_preview_policy_followup.py`, and `supabase/scripts/run_preview_locked_delete.py`. They read gitignored `.env.local` and `.preview-e2e-credentials.local.json` and refuse to run unless the URL is the isolated Preview project.
 
-The Preview `lab_manager` fixture is used only because live `read_only` lacks `comparison.view` and `cv_monitoring.view`. It is not the final human View Only account.
+The Preview `lab_manager` fixture is used only because live `read_only` lacks `comparison.view` and `cv_monitoring.view`. Permissions were taken from `get_my_permissions()`, not from the role name. It is not the final human View Only account.
+
+## Deployment order and compatibility
+
+Do not apply migrations 079 or 080 to Production until Preview review is complete and Production change is separately authorized.
+
+Required order for a later authorized rollout:
+
+1. Confirm the target database is still at migration 078, or at 079 if 080 is applied later.
+2. Apply 079, then 080.
+3. Verify command-specific child policies, inventory parent INSERT/UPDATE without DELETE, and `ensure_alinity_qc_checklist` requiring `qc.manage`.
+4. Deploy the matching application commit that reads checklists without calling `ensure_alinity_qc_checklist`.
+
+Compatibility:
+
+| Application | Database | Result |
+|---|---|---|
+| Previous `main` build `b189abc` | 078 | Viewer DELETE and view-causes-create remain possible. |
+| Previous `main` build `b189abc` | 079/080 | Checklist open calls `ensure_alinity_qc_checklist`. Users without `qc.manage` receive an authorization error, including for months that already exist, because the function checks `qc.manage` before returning an existing row. |
+| This branch after checklist read fix | 078 | Viewing no longer creates months, but viewer DELETE remains possible until 079. |
+| This branch after checklist read fix | 079/080 | Intended combination. Viewing is read-only. Viewer writes stay denied. Locked writer DELETE stays denied. |
+
+The current Preview application does not hard-delete inventory parent studies, so it is compatible with 080.
+
+## Safe recovery
+
+Retain the corrected database authorization. Do not restore the previous `FOR ALL` policies. Do not restore `qc.view` checklist creation.
+
+If the new application build fails after the database is hardened:
+
+1. Keep 079 and 080 in place.
+2. Redeploy the last application build that reads checklists without `ensure_alinity_qc_checklist`.
+3. If that build is unavailable, disable the affected checklist screens or keep them unavailable until a forward fix is deployed.
+4. Users without `qc.manage` must not be sent back to a client that calls `ensure_alinity_qc_checklist` on read.
+
+If a later recovery migration is required, it must preserve viewer write and delete denial, keep `ensure_alinity_qc_checklist` on `qc.manage`, and keep locked-record DELETE denial. Restoring the 078 function body or the old `FOR ALL` policies is not an acceptable recovery.
+
+This task does not implement or execute rollback.
 
 ## Production
 
-Do not apply migration 079 to Production until Preview review is complete. Rollback is to restore the previous `FOR ALL` policies and the previous `ensure_alinity_qc_checklist` body from migration 078, then drop the new command policies, helper functions, and reparent triggers.
+Do not apply migrations 079 or 080 to Production until Preview review is complete.

@@ -6,6 +6,10 @@ const migration = readFileSync(
   resolve(process.cwd(), 'supabase/migrations/079_read_only_child_policies_and_checklist_view.sql'),
   'utf8',
 );
+const parentDeleteMigration = readFileSync(
+  resolve(process.cwd(), 'supabase/migrations/080_inventory_lot_parent_delete_lock.sql'),
+  'utf8',
+);
 const loader = readFileSync(resolve(process.cwd(), 'src/lib/clinical/alinity-qc-checklist.ts'), 'utf8');
 const ui = readFileSync(resolve(process.cwd(), 'src/components/qc-records/alinity-qc-checklist.tsx'), 'utf8');
 
@@ -47,6 +51,14 @@ describe('read-only child policies and checklist viewing', () => {
     expect(loadFn).not.toContain('ensure_alinity_qc_checklist');
     expect(loader).toContain('export async function createAlinityChecklist');
     expect(loader).toContain("rpc('ensure_alinity_qc_checklist'");
+  });
+
+  it('replaces the inventory parent FOR ALL policy so locked studies cannot be hard-deleted', () => {
+    expect(parentDeleteMigration).toContain('DROP POLICY IF EXISTS inventory_reagent_lot_manage');
+    expect(parentDeleteMigration).toContain('CREATE POLICY inventory_reagent_lot_insert');
+    expect(parentDeleteMigration).toContain('CREATE POLICY inventory_reagent_lot_update');
+    expect(parentDeleteMigration).not.toContain('FOR DELETE TO authenticated');
+    expect(parentDeleteMigration).not.toMatch(/FOR ALL TO authenticated/);
   });
 
   it('shows an explicit create action and does not create from view controls', () => {
