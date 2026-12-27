@@ -148,7 +148,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         className={cn(
           'fixed top-0 start-0 z-50 flex h-screen flex-col bg-[#2a1f5c] text-white shadow-xl transition-all duration-300',
           collapsed ? 'w-[4.5rem]' : 'w-64',
-          mobileOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full lg:translate-x-0',
+          mobileOpen ? 'translate-x-0' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full lg:translate-x-0',
         )}
       >
         {navContent}
