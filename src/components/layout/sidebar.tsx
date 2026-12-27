@@ -36,20 +36,20 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         collapsed ? 'flex h-16 items-center justify-center px-2' : 'px-3 py-3',
       )}>
         {collapsed ? (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/portal/lep-sidebar-symbol.png"
+              src="/images/portal/lep-sidebar-symbol.svg"
               alt="LEP"
-              className="h-7 w-7 object-contain"
+              className="h-9 w-9 object-contain"
             />
           </div>
         ) : (
           <div className="pe-7 lg:pe-0">
-            <div className="flex justify-center rounded-lg bg-white px-2 py-1.5 shadow-sm">
+            <div className="flex justify-center px-2 py-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/portal/lep-login-logo.png"
+                src="/images/portal/lep-sidebar-logo.svg"
                 alt="LEP"
                 className="h-8 w-auto max-w-full object-contain"
               />
@@ -148,7 +148,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         className={cn(
           'fixed top-0 start-0 z-50 flex h-screen flex-col bg-[#2a1f5c] text-white shadow-xl transition-all duration-300',
           collapsed ? 'w-[4.5rem]' : 'w-64',
-          mobileOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full lg:translate-x-0',
+          mobileOpen ? 'translate-x-0' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full lg:translate-x-0',
         )}
       >
         {navContent}
