@@ -1,6 +1,8 @@
 {
   "common": {
     "appName": "Hematology Section Portal",
+    "portalTitle": "Laboratory Excellence Portal",
+    "portalSubtitle": "Hematology Section",
     "dashboard": "Dashboard",
     "employees": "Employees",
     "tasks": "Tasks",

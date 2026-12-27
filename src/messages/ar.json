@@ -1,6 +1,8 @@
 {
   "common": {
     "appName": "بوابة قسم أمراض الدم",
+    "portalTitle": "بوابة التميز المختبري",
+    "portalSubtitle": "قسم أمراض الدم",
     "dashboard": "لوحة التحكم",
     "employees": "الموظفون",
     "tasks": "المهام",

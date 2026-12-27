@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronRight, PanelLeftClose } from 'lucide-react';
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/providers/auth-provider';
-import { PortalLogo } from '@/components/shared/portal-logo';
 import { filterCommandCenterNav } from '@/lib/dashboard/command-center-nav';
 import { getNavIcon } from '@/lib/cms/icons';
 import type { Permission } from '@/lib/permissions/roles';
@@ -33,19 +32,44 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
   const navContent = (
     <>
       <div className={cn(
-        'flex h-16 items-center border-b border-white/10',
-        collapsed ? 'justify-center px-2' : 'justify-between px-4',
+        'relative border-b border-white/10',
+        collapsed ? 'flex h-16 items-center justify-center px-2' : 'px-3 py-3',
       )}>
-        {!collapsed && <PortalLogo showText imageClassName="h-9 w-auto max-w-[2.25rem]" textClassName="text-white" />}
-        {collapsed && <PortalLogo showText={false} imageClassName="h-8 w-auto max-w-[2rem]" textClassName="text-white" />}
+        {collapsed ? (
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/portal/lep-sidebar-symbol.png"
+              alt="LEP"
+              className="h-7 w-7 object-contain"
+            />
+          </div>
+        ) : (
+          <div className="pe-7 lg:pe-0">
+            <div className="flex justify-center rounded-lg bg-white px-2 py-1.5 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/portal/lep-login-logo.png"
+                alt="LEP"
+                className="h-8 w-auto max-w-full object-contain"
+              />
+            </div>
+            <p className="mt-2 text-center text-[13px] font-bold leading-tight text-white">
+              {t('portalTitle')}
+            </p>
+            <p className="mt-0.5 text-center text-[11px] leading-tight text-white/70">
+              {t('portalSubtitle')}
+            </p>
+          </div>
+        )}
         {!collapsed && (
           <button
             type="button"
             onClick={onToggle}
-            className="rounded-lg p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
+            className="absolute end-2 top-2 rounded-lg p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
             aria-label="Close sidebar"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -124,7 +148,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         className={cn(
           'fixed top-0 start-0 z-50 flex h-screen flex-col bg-[#2a1f5c] text-white shadow-xl transition-all duration-300',
           collapsed ? 'w-[4.5rem]' : 'w-64',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          mobileOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full lg:translate-x-0',
         )}
       >
         {navContent}
