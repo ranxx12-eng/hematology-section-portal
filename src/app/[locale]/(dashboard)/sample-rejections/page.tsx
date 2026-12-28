@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouteReplace } from '@/hooks/use-route-replace';
 import { useLocale, useTranslations } from 'next-intl';
@@ -75,6 +75,25 @@ import { PortalExportGate } from '@/components/permissions/portal-export-gate';
 import '@/styles/sample-rejection-print.css';
 import type { SampleRejection } from '@/types';
 
+const SAMPLE_REJECTION_LOAD_TIMEOUT_MS = 20_000;
+
+async function withLoadTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  void promise.catch(() => undefined);
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('Loading sample rejections timed out. Please retry.'));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 const DEFAULT_SAMPLE_REJECTION_FILTERS = {
   dateFrom: '',
   dateTo: '',
@@ -117,6 +136,7 @@ export default function SampleRejectionsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const loadRequestId = useRef(0);
 
   useEffect(() => {
     const discardStatus = searchParams.get('discardStatus');
@@ -129,17 +149,29 @@ export default function SampleRejectionsPage() {
   const canViewStatistics = can('sample_rejections.statistics');
 
   const loadRecords = useCallback(async () => {
+    const requestId = loadRequestId.current + 1;
+    loadRequestId.current = requestId;
+
     if (!canViewRecords) {
       setRecords([]);
+      setError(null);
       setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
-    const result = await fetchSampleRejections();
-    setRecords(result.data);
-    setError(result.error);
-    setLoading(false);
+    try {
+      const result = await withLoadTimeout(fetchSampleRejections(), SAMPLE_REJECTION_LOAD_TIMEOUT_MS);
+      if (loadRequestId.current !== requestId) return;
+      setRecords(result.data);
+      setError(result.error);
+    } catch (err) {
+      if (loadRequestId.current !== requestId) return;
+      setRecords([]);
+      setError(err instanceof Error ? err.message : 'Failed to load sample rejections');
+    } finally {
+      if (loadRequestId.current === requestId) setLoading(false);
+    }
   }, [canViewRecords]);
 
   useEffect(() => {
@@ -555,7 +587,11 @@ export default function SampleRejectionsPage() {
         )}
 
         {!loading && error && (
-          <EmptyState title="Unable to load sample rejections" description={error} />
+          <EmptyState
+            title="Unable to load sample rejections"
+            description={error}
+            action={<Button onClick={() => void loadRecords()}>Retry</Button>}
+          />
         )}
 
         {!loading && !error && (

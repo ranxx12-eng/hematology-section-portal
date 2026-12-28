@@ -71,6 +71,20 @@ const CLOSED_REPLACEMENT_STATUSES = new Set<SampleRejection['replacementSampleSt
   'Cancelled',
 ]);
 
+function deriveDiscardStatus(row: SampleRejectionRow): SampleRejection['discardStatus'] {
+  if (row.discard_status === 'discarded' || row.replacement_sample_status === 'Discarded') {
+    return 'discarded';
+  }
+  if (
+    row.discard_due_at
+    && !CLOSED_REPLACEMENT_STATUSES.has(row.replacement_sample_status)
+    && Date.now() >= new Date(row.discard_due_at).getTime()
+  ) {
+    return 'discard_due';
+  }
+  return row.discard_status;
+}
+
 function mapSampleRejection(row: SampleRejectionRow): SampleRejection {
   return {
     id: row.id,
@@ -117,7 +131,7 @@ function mapSampleRejection(row: SampleRejectionRow): SampleRejection {
     completedByName: row.completed_by_name ?? undefined,
     completedByStaffId: row.completed_by_staff_id ?? undefined,
     discardDueAt: row.discard_due_at ?? '',
-    discardStatus: row.discard_status,
+    discardStatus: deriveDiscardStatus(row),
     discardDate: row.discard_date ?? undefined,
     discardTime: row.discard_time?.slice(0, 5),
     discardedByUserId: row.discarded_by_user_id ?? undefined,
@@ -302,7 +316,8 @@ export async function syncRejectionWorkflowState(): Promise<{ error: string | nu
         discardStatus = 'discard_due';
       }
 
-      if (discardStatus !== rejection.discard_status) {
+      const discardChanged = discardStatus !== rejection.discard_status;
+      if (discardChanged) {
         await supabase
           .from('sample_rejections')
           .update({ discard_status: discardStatus })
@@ -311,13 +326,14 @@ export async function syncRejectionWorkflowState(): Promise<{ error: string | nu
         rejection.discard_status = discardStatus;
       }
 
-      if (
-        rejection.replacement_sample_status === 'Awaiting Replacement Sample'
+      const isOpenReplacement = rejection.replacement_sample_status === 'Awaiting Replacement Sample'
         || rejection.replacement_sample_status === 'Replacement Sample Received'
-        || rejection.discard_status === 'discard_due'
-      ) {
-        await upsertPendingSampleForRejection(rejection);
-      } else if (rejection.pending_sample_id) {
+        || rejection.discard_status === 'discard_due';
+      const needsPendingUpsert = isOpenReplacement
+        ? !rejection.pending_sample_id || discardChanged
+        : Boolean(rejection.pending_sample_id);
+
+      if (needsPendingUpsert) {
         await upsertPendingSampleForRejection(rejection);
       }
     }
@@ -329,8 +345,6 @@ export async function syncRejectionWorkflowState(): Promise<{ error: string | nu
 }
 
 export async function fetchSampleRejections(): Promise<ClinicalListResult<SampleRejection>> {
-  await syncRejectionWorkflowState();
-
   const result = await runClinicalListQuery('Failed to load sample rejections', async () => {
     const supabase = createClient();
     return supabase
@@ -341,10 +355,17 @@ export async function fetchSampleRejections(): Promise<ClinicalListResult<Sample
       .order('created_at', { ascending: false });
   });
 
-  return {
-    data: (result.data as unknown as SampleRejectionRow[]).map(mapSampleRejection),
-    error: result.error,
-  };
+  try {
+    return {
+      data: (result.data as unknown as SampleRejectionRow[]).map(mapSampleRejection),
+      error: result.error,
+    };
+  } catch (err) {
+    return {
+      data: [],
+      error: err instanceof Error ? err.message : 'Failed to load sample rejections',
+    };
+  }
 }
 
 export async function createSampleRejection(
